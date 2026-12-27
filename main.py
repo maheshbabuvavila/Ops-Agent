@@ -1,59 +1,71 @@
+import os
 from typing import Literal
 
+import psycopg
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from psycopg.rows import dict_row
 from pydantic import BaseModel
 
+load_dotenv()
 app = FastAPI(title="Ops Agent")
-
-servers = [
-    {"id": 1, "name": "web-01", "status": "running", "cpu_cores": 2},
-    {"id": 2, "name": "db-01", "status": "stopped", "cpu_cores": 4},
-    {"id": 3, "name": "cache-01", "status": "running", "cpu_cores": 8},
-]
-actions = []
-audit_log = []
 
 class ActionRequest(BaseModel):
     server_id: int
     action: Literal["restart", "scale_up"]
 
-def find(items, item_id):
-    for item in items:
-        if item["id"] == item_id:
-            return item
-    raise HTTPException(status_code=404, detail="Not found")
+def connect():
+    return psycopg.connect(
+        host="localhost", dbname="ops_agent", user="postgres",
+        password=os.getenv("DB_PASSWORD"), row_factory=dict_row,
+    )
+
+@app.get("/")
+def home():
+    return {"message": "Ops Agent is running"}
 
 @app.get("/servers")
 def list_servers():
-    return servers
+    with connect() as db:
+        return db.execute("SELECT * FROM servers ORDER BY id").fetchall()
 
 @app.post("/actions")
 def suggest_action(request: ActionRequest):
-    find(servers, request.server_id)  # the server must exist
-    action = {"id": len(actions) + 1, "server_id": request.server_id,
-              "action": request.action, "status": "pending"}
-    actions.append(action)
-    return action
+    with connect() as db:
+        server = db.execute("SELECT id FROM servers WHERE id = %s",
+                            (request.server_id,)).fetchone()
+        if server is None:
+            raise HTTPException(status_code=404, detail="Server not found")
+        return db.execute(
+            "INSERT INTO actions (server_id, action) VALUES (%s, %s) RETURNING *",
+            (request.server_id, request.action),
+        ).fetchone()
 
 @app.post("/actions/{action_id}/{decision}")
 def decide(action_id: int, decision: Literal["approve", "reject"]):
-    action = find(actions, action_id)
-    if action["status"] != "pending":
-        raise HTTPException(status_code=409, detail="Already decided")
+    status = "approved" if decision == "approve" else "rejected"
+    with connect() as db:
+        # Only a pending action can be changed
+        action = db.execute(
+            "UPDATE actions SET status = %s "
+            "WHERE id = %s AND status = 'pending' RETURNING *",
+            (status, action_id),
+        ).fetchone()
+        if action is None:
+            raise HTTPException(status_code=409, detail="Not found or already decided")
 
-    if decision == "approve":
-        server = find(servers, action["server_id"])
-        if action["action"] == "restart":
-            server["status"] = "running"
-        else:
-            server["cpu_cores"] += 2
-        action["status"] = "approved"
-    else:
-        action["status"] = "rejected"
+        if status == "approved":
+            if action["action"] == "restart":
+                sql = "UPDATE servers SET status = 'running' WHERE id = %s"
+            else:
+                sql = "UPDATE servers SET cpu_cores = cpu_cores + 2 WHERE id = %s"
+            db.execute(sql, (action["server_id"],))
 
-    audit_log.append(dict(action))
-    return action
+        db.execute("INSERT INTO audit_log (action_id, decision) VALUES (%s, %s)",
+                   (action_id, status))
+        return action
 
 @app.get("/audit-log")
 def get_audit_log():
-    return audit_log
+    with connect() as db:
+        return db.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
