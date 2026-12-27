@@ -1,21 +1,46 @@
-<h1>Ops Agent</h1>
+<header>
+  <h1>Ops Agent</h1>
+  <p>The AI proposes. Nothing runs until you approve.</p>
+  <div class="ask">
+    <input #problem aria-label="Describe the problem" placeholder="For example: the database is not responding"
+           (keydown.enter)="ask(problem.value)" />
+    <button (click)="ask(problem.value)">Ask AI</button>
+  </div>
+  <p class="message" role="status">{{ message() }}</p>
+</header>
 
-<input #problem placeholder="Describe the problem" />
-<button (click)="ask(problem.value)">Ask AI</button>
-<p>{{ message() }}</p>
-
-<h2>Servers</h2>
-@for (s of servers(); track s.id) {
-  <p>{{ s.id }}. {{ s.name }}: {{ s.status }}, {{ s.cpu_cores }} cores</p>
-}
-
-<h2>Actions</h2>
-@for (a of actions(); track a.id) {
-  <p>
-    #{{ a.id }}: {{ a.action }} server {{ a.server_id }} ({{ a.status }})
-    @if (a.status === 'pending') {
-      <button (click)="decide(a.id, 'approve')">Approve</button>
-      <button (click)="decide(a.id, 'reject')">Reject</button>
+<main>
+  <section>
+    <h2>Servers</h2>
+    @for (s of servers(); track s.id) {
+      <div class="row">
+        <span class="dot" [class.up]="s.status === 'running'"></span>
+        <div class="grow">
+          <strong>{{ s.name }}</strong>
+          <small>Server {{ s.id }}, {{ s.status }}</small>
+        </div>
+        <span>{{ s.cpu_cores }} cores</span>
+      </div>
     }
-  </p>
-}
+  </section>
+
+  <section>
+    <h2>Actions</h2>
+    @for (a of actions(); track a.id) {
+      <div class="row" [class.pending]="a.status === 'pending'">
+        <div class="grow">
+          <strong>{{ a.action === 'restart' ? 'Restart' : 'Scale up' }} server {{ a.server_id }}</strong>
+          <small>Request {{ a.id }}</small>
+        </div>
+        @if (a.status === 'pending') {
+          <button class="approve" (click)="decide(a.id, 'approve')">Approve</button>
+          <button class="reject" (click)="decide(a.id, 'reject')">Reject</button>
+        } @else {
+          <span class="tag" [class.rejected]="a.status === 'rejected'">{{ a.status }}</span>
+        }
+      </div>
+    } @empty {
+      <p>No actions yet. Describe a problem above.</p>
+    }
+  </section>
+</main>
