@@ -104,3 +104,13 @@ def agent_suggest(problem: Problem):
     )
     request = ActionRequest(**response.function_calls[0].args)
     return suggest_action(request)
+
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:4200"],
+                   allow_methods=["*"], allow_headers=["*"])
+
+@app.get("/actions")
+def list_actions():
+    with connect() as db:
+        return db.execute("SELECT * FROM actions ORDER BY id DESC").fetchall()

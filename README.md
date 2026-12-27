@@ -10,23 +10,26 @@ An approval-gated AI assistant for infrastructure tasks on a simulated server in
 5. The decision is saved in an audit log.
 
 ## Tech
-Python, FastAPI, PostgreSQL, Gemini API, pytest
+Python, FastAPI, PostgreSQL, Angular, Gemini API, pytest
 
-## Run it (Windows)
+## Run the API (Windows)
 1. Create a PostgreSQL database named `ops_agent`.
-2. Create a `.env` file:
-   ```
-   DB_PASSWORD=your_password
-   GEMINI_API_KEY=your_key
-   ```
+2. Create a `.env` file with `DB_PASSWORD` and `GEMINI_API_KEY`.
 3. Run:
-   ```
-   py -m venv venv
-   venv\Scripts\python -m pip install -r requirements.txt
-   venv\Scripts\python setup_db.py
-   venv\Scripts\python -m fastapi dev main.py
-   ```
-4. Open http://127.0.0.1:8000/docs
+
+       py -m venv venv
+       venv\Scripts\python -m pip install -r requirements.txt
+       venv\Scripts\python setup_db.py
+       venv\Scripts\python -m fastapi dev main.py
+
+## Run the screen
+In a second terminal:
+
+    cd frontend
+    npm.cmd install
+    npm.cmd start
+
+Then open http://localhost:4200
 
 ## Tests
 `venv\Scripts\python -m pytest` (needs the database set up)
@@ -34,4 +37,4 @@ Python, FastAPI, PostgreSQL, Gemini API, pytest
 ## Limitations and next steps
 - No login yet, so anyone with access can approve actions.
 - Servers are simulated.
-- Next: an Angular screen and better error handling for AI failures.
+- Next: better error handling for AI failures.

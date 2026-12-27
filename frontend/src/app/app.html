@@ -1,0 +1,21 @@
+<h1>Ops Agent</h1>
+
+<input #problem placeholder="Describe the problem" />
+<button (click)="ask(problem.value)">Ask AI</button>
+<p>{{ message() }}</p>
+
+<h2>Servers</h2>
+@for (s of servers(); track s.id) {
+  <p>{{ s.id }}. {{ s.name }}: {{ s.status }}, {{ s.cpu_cores }} cores</p>
+}
+
+<h2>Actions</h2>
+@for (a of actions(); track a.id) {
+  <p>
+    #{{ a.id }}: {{ a.action }} server {{ a.server_id }} ({{ a.status }})
+    @if (a.status === 'pending') {
+      <button (click)="decide(a.id, 'approve')">Approve</button>
+      <button (click)="decide(a.id, 'reject')">Reject</button>
+    }
+  </p>
+}
