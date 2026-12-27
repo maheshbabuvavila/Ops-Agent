@@ -6,7 +6,7 @@ app = FastAPI(title="Ops Agent")
 servers = [
     {"id": 1, "name": "web-01", "status": "running", "cpu_cores": 2},
     {"id": 2, "name": "db-01", "status": "stopped", "cpu_cores": 4},
-    {"id": 3, "name": "mahesh", "status" : "running", "cpu_cores": 8},
+    {"id": 3, "name": "cache-01", "status" : "running", "cpu_cores": 8},
     
 ]
 
