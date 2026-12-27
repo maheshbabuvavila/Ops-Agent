@@ -1,4 +1,4 @@
-# Ops Agent (in progress)
+# Ops Agent
 
 An approval-gated AI assistant for infrastructure tasks on a simulated server inventory.
 
