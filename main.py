@@ -69,3 +69,38 @@ def decide(action_id: int, decision: Literal["approve", "reject"]):
 def get_audit_log():
     with connect() as db:
         return db.execute("SELECT * FROM audit_log ORDER BY id").fetchall()
+
+from google import genai
+from google.genai import types
+
+propose_action = {
+    "name": "propose_action",
+    "description": "Propose one action on one server for a human to approve",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "server_id": {"type": "integer"},
+            "action": {"type": "string", "enum": ["restart", "scale_up"]},
+        },
+        "required": ["server_id", "action"],
+    },
+}
+
+class Problem(BaseModel):
+    description: str
+
+@app.post("/agent/suggest")
+def agent_suggest(problem: Problem):
+    client = genai.Client()
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=f"Servers: {list_servers()}\nProblem: {problem.description}",
+        config=types.GenerateContentConfig(
+            tools=[types.Tool(function_declarations=[propose_action])],
+            tool_config=types.ToolConfig(
+                function_calling_config=types.FunctionCallingConfig(mode="ANY")
+            ),
+        ),
+    )
+    request = ActionRequest(**response.function_calls[0].args)
+    return suggest_action(request)
